@@ -1,58 +1,141 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🎙️ WhisperCast: AI-Powered Audio Transcription & RAG Platform
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![Laravel](https://img.shields.io/badge/Laravel-11-FF2D20?style=for-the-badge&logo=laravel)](https://laravel.com/)
+[![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?style=for-the-badge&logo=python)](https://fastapi.tiangolo.com/)
+[![Groq](https://img.shields.io/badge/Groq-Llama_3.1-F55036?style=for-the-badge)](https://groq.com/)
+[![WebSockets](https://img.shields.io/badge/Laravel_Reverb-Real--Time-000000?style=for-the-badge)](#)
 
-## About Laravel
+> **Watch the Demo:** [Click here to watch the full technical breakdown and demo on YouTube](YOUR_YOUTUBE_LINK_HERE)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+WhisperCast is a full-stack, microservice-based SaaS platform that allows users to upload large audio files, transcribes them using OpenAI's Whisper model, and provides an interactive, hallucination-free AI chat interface using Retrieval-Augmented Generation (RAG). 
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🚀 Key Technical Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+* **Microservice Architecture:** Decoupled the web frontend from heavy machine learning workloads. The main app runs on **PHP/Laravel**, while the AI inference engine runs on a separate **Python/FastAPI** server.
+* **Asynchronous Processing:** Engineered a database-driven background queue system to handle large audio file processing (up to 50MB) without blocking the main HTTP threads.
+* **Real-Time Event Broadcasting:** Integrated **Laravel Reverb** (WebSockets) to push live transcription progress and completion events directly to the client's DOM.
+* **Zero-Shot RAG Pipeline:** Utilized **Groq's Llama 3.1 API** with strict system prompting to allow users to chat with their transcripts. The AI is securely grounded entirely in the uploaded document to prevent hallucination.
+* **Intelligent Diarization:** Leveraged LLM context windows to automatically detect and format speaker dialogues (Person 1 / Person 2) for clean PDF exports.
 
-## Learning Laravel
+## 🏗️ System Architecture
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Client Layer:** Blade Templates, Tailwind CSS, Alpine.js (for WebSocket listening).
+2. **Web Server:** Laravel 11 handling Auth, Routing, Billing logic, and API requests.
+3. **Queue Worker:** Laravel Queue daemon processing the `ProcessAudioTranscription` jobs.
+4. **AI Microservice:** Python FastAPI receiving audio streams and returning parsed JSON.
+5. **Database:** SQLite/PostgreSQL managing user states, credits, and job progress.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 💻 Local Setup & Installation
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Because this is a monorepo containing two separate services, you will need to start both environments.
 
-## Agentic Development
+### Prerequisites
+* PHP 8.2+ and Composer
+* Python 3.10+
+* A free [Groq API Key](https://console.groq.com/)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+### Part 1: The Laravel Web App
 ```bash
-composer require laravel/boost --dev
+# 1. Clone the repository
+git clone https://github.com/dev-pranto/WhisperCast.git
+cd WhisperCast
 
-php artisan boost:install
+# 2. Install PHP Dependencies
+composer install
+
+# 3. Setup Environment
+cp .env.example .env
+php artisan key:generate
+
+# Add your Groq API key to the bottom of the .env file
+# GROQ_API_KEY=your_key_here
+
+# 4. Migrate the Database
+php artisan migrate
+
+# 5. Start the Application (Requires 3 terminals)
+php artisan serve          # Terminal 1: Starts the web server
+php artisan queue:work     # Terminal 2: Starts the background worker
+php artisan reverb:start   # Terminal 3: Starts the WebSocket server
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Part 2: The Python AI Service
+```bash
+# 1. Navigate to the AI service directory
+cd ai-service
 
-## Contributing
+# 2. Install Python Dependencies
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+# source venv/bin/activate # Linux/Mac
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+pip install fastapi uvicorn openai
 
-## Code of Conduct
+# 3. Setup Environment
+cp .env.example .env
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# Add your Groq API key to .env
+# GROQ_API_KEY=your_key_here
 
-## Security Vulnerabilities
+# 4. Run the Server
+uvicorn main:app --reload --host [IP_ADDRESS] --port 8001
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 📝 Usage Walkthrough
 
-## License
+1.  **Register & Login:** Create an account on the Laravel dashboard.
+2.  **Upload Audio:** Navigate to the dashboard and upload an audio file (MP3, WAV, etc.).
+3.  **Monitor Progress:** Watch the WebSocket status indicator update live as it uploads and transcribes.
+4.  **Chat with AI:** Once complete, click "Chat" to open the RAG interface and ask questions about your transcript.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 📂 Project Structure
+
+```
+whispercast/
+├── app/             # Laravel Application Code
+│   ├── Http/       # Controllers & Request Handlers
+│   ├── Jobs/       # Background Job Processors (Queue)
+│   └── Broadcasting/ # Laravel Reverb WebSocket Events
+├── ai-service/      # Python FastAPI Microservice
+│   ├── main.py     # AI API Endpoints & LLM Logic
+│   ├── .env        # Environment Variables (Local Only)
+│   └── requirements.txt
+├── bootstrap/       # Laravel Bootstrap Logic
+├── database/        # Migrations & Seeders
+└── routes/          # Laravel Route Definitions
+```
+
+## 🔧 Configuration
+
+Ensure the `.env` file in the root `whispercast/` directory contains the following:
+
+```env
+# API Configuration
+GROQ_API_KEY=gsk_...
+
+# Database Configuration
+DB_CONNECTION=sqlite
+DB_DATABASE=./database/whispercast.sqlite
+
+# Queues
+QUEUE_CONNECTION=database
+```
+
+## 🤝 Contributing
+
+Pull requests are welcome! This is an open-source project built for learning and showcasing AI-PHP integration.
+
+## 📄 License
+
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+### 🔐 Security Considerations
+
+Implemented strict Eloquent ORM ownership checks to prevent Insecure Direct Object Reference (IDOR) attacks.
+
+Deployed MIME-type validation to ensure safe file uploads, preventing standard extension spoofing.
+
+Protected against Mass Assignment vulnerabilities across all database models.
+
+
+Built by SK HAMIM ISHTHIAQUE PRANTO.
