@@ -9,6 +9,21 @@
 
 WhisperCast is a full-stack, microservice-based SaaS platform that allows users to upload large audio files, transcribes them using OpenAI's Whisper model, and provides an interactive, hallucination-free AI chat interface using Retrieval-Augmented Generation (RAG). 
 
+## 📸 Application Previews
+
+![Home Page](docs/images/Home.png)
+*Figure 1: The WhisperCast landing page and platform overview.*
+
+![Pricing Page](docs/images/Pricing.png)
+*Figure 2: SaaS subscription and credit billing structure.*
+
+![Dashboard Screenshot](docs/images/Dashboard.png)
+*Figure 3: The user dashboard with live job tracking and file management.*
+
+![RAG Chat Interface](docs/images/Rag_example.png)
+*Figure 4: The interactive RAG chatbot querying a generated audio transcript.*
+
+
 ## 🚀 Key Technical Features
 
 * **Microservice Architecture:** Decoupled the web frontend from heavy machine learning workloads. The main app runs on **PHP/Laravel**, while the AI inference engine runs on a separate **Python/FastAPI** server.
